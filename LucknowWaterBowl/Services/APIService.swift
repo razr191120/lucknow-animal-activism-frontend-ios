@@ -58,6 +58,10 @@ actor APIService {
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = method
 
+        if let token = await AuthService.shared.token {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+
         if let body {
             urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
             urlRequest.httpBody = try JSONEncoder().encode(body)
@@ -81,6 +85,10 @@ actor APIService {
         guard (200...299).contains(httpResponse.statusCode) else {
             let message = String(data: data, encoding: .utf8)
             throw APIError.serverError(httpResponse.statusCode, message)
+        }
+
+        if data.isEmpty || httpResponse.statusCode == 204, let empty = EmptyResponse() as? T {
+            return empty
         }
 
         do {
@@ -138,6 +146,10 @@ actor APIService {
             "multipart/form-data; boundary=\(boundary)",
             forHTTPHeaderField: "Content-Type"
         )
+
+        if let token = await AuthService.shared.token {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
 
         var body = Data()
 
@@ -197,6 +209,32 @@ actor APIService {
         return try await request("POST", path: "/optimize-route", body: req)
     }
 
+    // MARK: - Admin
+
+    func adminGetUsers() async throws -> [UserModel] {
+        try await request("GET", path: "/admin/users")
+    }
+
+    func adminCreateUser(email: String, fullName: String, password: String) async throws -> UserModel {
+        try await request("POST", path: "/admin/users", body: SignupRequest(email: email, fullName: fullName, password: password))
+    }
+
+    func adminUpdateUser(userId: String, updates: UserUpdateRequest) async throws -> UserModel {
+        try await request("PATCH", path: "/admin/users/\(userId)", body: updates)
+    }
+
+    func adminDeleteUser(userId: String) async throws {
+        let _: EmptyResponse = try await request("DELETE", path: "/admin/users/\(userId)")
+    }
+
+    func adminDeleteDrive(driveId: String) async throws {
+        let _: EmptyResponse = try await request("DELETE", path: "/admin/drives/\(driveId)")
+    }
+
+    func adminDeleteDistribution(distId: String) async throws {
+        let _: EmptyResponse = try await request("DELETE", path: "/admin/distributions/\(distId)")
+    }
+
     // MARK: - Image Loading
 
     nonisolated func loadImage(from url: URL) async -> UIImage? {
@@ -208,5 +246,7 @@ actor APIService {
         }
     }
 }
+
+struct EmptyResponse: Decodable {}
 
 import CoreLocation

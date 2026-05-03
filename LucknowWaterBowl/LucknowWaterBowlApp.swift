@@ -2,10 +2,17 @@ import SwiftUI
 
 @main
 struct LucknowWaterBowlApp: App {
+    @StateObject private var authService = AuthService.shared
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .tint(Color.theme.primary)
+            if authService.isLoggedIn {
+                ContentView(authService: authService)
+                    .tint(Color.theme.primary)
+            } else {
+                LoginView(authService: authService)
+                    .tint(Color.theme.primary)
+            }
         }
     }
 }

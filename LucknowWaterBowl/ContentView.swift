@@ -1,10 +1,11 @@
 import SwiftUI
 
 struct ContentView: View {
+    @ObservedObject var authService: AuthService
     @State private var selectedTab: Tab = .dashboard
 
     enum Tab: String, CaseIterable {
-        case dashboard, drives, record, route, gallery
+        case dashboard, drives, record, route, gallery, admin
     }
 
     var body: some View {
@@ -38,6 +39,28 @@ struct ContentView: View {
                     Label("Gallery", systemImage: "photo.on.rectangle.angled")
                 }
                 .tag(Tab.gallery)
+
+            if authService.isAdmin {
+                AdminView()
+                    .tabItem {
+                        Label("Admin", systemImage: "gearshape.fill")
+                    }
+                    .tag(Tab.admin)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    Text(authService.currentUser?.fullName ?? "")
+                    Text(authService.currentUser?.email ?? "")
+                    Divider()
+                    Button("Logout", role: .destructive) {
+                        authService.logout()
+                    }
+                } label: {
+                    Image(systemName: "person.circle")
+                }
+            }
         }
     }
 }
